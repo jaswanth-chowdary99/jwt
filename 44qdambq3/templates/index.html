@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Payment Gateway</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    button {
+      padding: 10px;
+      background-color: blueviolet;
+      color: white;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Welcome to Payment Gateway Tutorial</h1>
+  <button onclick="payment()">Make Payment</button>
+
+  <script>
+    async function payment() {
+      try {
+        const response = await fetch('/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: 1000 })
+        });
+
+        const order = await response.json();
+        console.log(order);
+
+        const options = {
+          "key": "rzp_test_SuFi0IpvBwcY59", 
+          "amount": order.amount,
+          "currency": order.currency,
+          "name": "Test Transaction",
+          "order_id": order.id,
+          "handler": async function (response) {
+            alert("Payment ID: " + response.razorpay_payment_id);
+
+           
+            const verifyRes = await fetch('/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(response)
+            });
+            const result = await verifyRes.json();
+            alert(result.status);
+          },
+          "theme": { "color": "#3399cc" }
+        };
+
+        const rzp = new Razorpay(options);
+        rzp.on('payment.failed', function (response) {
+          console.error("Payment failed", response.error);
+        });
+        rzp.open();
+      } catch (err) {
+        console.error("Initialization error:", err);
+      }
+    }
+  </script>
+</body>
+</html>
